@@ -40,36 +40,54 @@ The typlical workflow:
 - A note is emailed to the sender saying the secret has been read.
 
 
-Required Environment / Minimum Setup
-----------------------------------------------
+## Tech stack and required services
 
-* Ruby version 3.2.2
-* Any ActiveRecord supported database (must support large multi megabyte text fields)
+- Ruby 3.2.2, Rails 8.0.1, and Bundler 2.5.16. See [.ruby-version](.ruby-version) and [Gemfile.lock](Gemfile.lock).
+- PostgreSQL with a local role that can create the development and test databases. Local setup was verified with PostgreSQL 16.12 from Postgres.app.
+- MailCatcher for local email delivery. Rails sends development email to `localhost:1025`.
+- Chrome and a matching ChromeDriver for JavaScript specs.
 
-To setup the system locally, do the following:
+## Development setup
 
-- Copy the `.env.example` file in Rails root to `.env`
-- Configure `Recaptcha` in [reCAPTCHA admin console](https://www.google.com/recaptcha/admin) and update the environment variable.
-- Copy the `config/database.example.yml` file to `config/database.yml` and edit
-  appropriately
-- Run `./bin/setup`
-- Start the Rails server with `foreman start -f Procfile.dev`
+1. Start PostgreSQL. Check the running server version with `psql -d postgres -c 'SHOW server_version;'`.
+2. Create the local configuration files if they are missing.
 
-Once done, specs should pass by running the `rake` command and you should get
-the secretlink.org app in your browser at http://localhost:3000/
+	```bash
+	test -f .env || cp .env.example .env
+	test -f config/database.yml || cp config/database.example.yml config/database.yml
+	```
 
-As one of the main interfaces to this application is emails, it is a good idea to run
-MailCatcher:
+	Edit `config/database.yml` if PostgreSQL uses a custom host, port, or role.
 
-```bash
-# First install Mailcatcher
-# (it is not in the Gemfile -- and not supposed to be per http://mailcatcher.me/)
-gem install mailcatcher
+3. Install the gems, prepare both databases, and start Rails.
 
-# Launch the Mailcatcher server and browse to `http://127.0.0.1:1080` to
-# see the emails sent by the system:
-mailcatcher
-```
+	```bash
+	gem install bundler -v 2.5.16
+	bundle install
+	bin/rails db:prepare
+	bin/dev -b 127.0.0.1
+	```
+
+4. Open [the development app](http://localhost:3000/).
+
+`bin/setup` also installs dependencies, prepares the databases, clears Rails
+logs and temporary files, and starts the server. Pass `--skip-server` to omit
+startup. Use the commands above to keep existing logs and temporary files.
+
+### Third-party integrations for local development
+
+- Set `RECAPTCHA_SITE_KEY` and `RECAPTCHA_SECRET_KEY` in `.env` for the manual email request form. Use an invisible reCAPTCHA v2 key pair registered for `localhost`. [reCAPTCHA admin console](https://www.google.com/recaptcha/admin)
+- Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` to test Google sign-in manually. Register `http://localhost:3000/auth/google_oauth2/callback` as a redirect URI when using the sample settings.
+- Install and start MailCatcher in a separate terminal to capture development email.
+
+	```bash
+	gem install mailcatcher
+	mailcatcher --ip 127.0.0.1 --foreground
+	```
+
+	Open [the MailCatcher inbox](http://127.0.0.1:1080/).
+
+Rails boots and the specs run with the credential placeholders in `.env.example`.
 
 
 Configuration
@@ -101,11 +119,21 @@ secret to yourself.
   browser
 
 
-Testing
-----------------------------------------------
+## Test suite
 
-Tests will run, once setup with `rspec spec` or simply `rake`. All tests in
-master and develop should pass at all times.
+Run the suite from the repository root after preparing the test database.
+
+```bash
+bundle exec rspec
+```
+
+The specs truncate the test database. Use a dedicated local `topsekrit_test` database.
+
+### Known setup issues
+
+Capybara 3.40.0 can fail to reset browser sessions on Chrome 158 and later.
+See the [local setup notes](.agents/setup.md#javascript-specs) for the upstream fix
+and the command to run the specs that do not need Chrome.
 
 
 Staging Environment
