@@ -18,6 +18,10 @@ class ApplicationController < ActionController::Base
     session[:validated_email] = email
   end
 
+  def error_messages_html(record)
+    helpers.safe_join(record.errors.full_messages, helpers.tag.br)
+  end
+
   def notify_exception(exception)
     if Rails.env.production?
       Bugsnag.notify(exception)
