@@ -2,7 +2,10 @@ source "https://rubygems.org"
 
 ruby File.read(File.join(File.dirname(__FILE__), ".ruby-version")).strip
 
-gem "rails", "~> 8.0.1"
+gem "rails", "~> 8.1.4"
+
+gem "benchmark", require: false
+gem "ostruct", require: false
 
 #gem "attr_encrypted"
 gem "attr_encrypted", "~> 4.2.0"
@@ -19,7 +22,7 @@ gem "pickadate-rails"
 gem 'uglifier', '>= 1.3.0'
 gem "simple_form"
 gem "logstasher", "~> 0.6.5"
-gem 'puma', '~> 6.4.3'
+gem 'puma', '~> 8.2.1'
 gem "recaptcha"
 gem "sassc-rails"
 gem "nokogiri", platform: :ruby
@@ -33,11 +36,12 @@ gem 'sdoc', '~> 2.6.1', group: :doc
 
 group :development do
   gem "better_errors"
+  gem "brakeman", require: false
   gem "rubocop"
   # Access an IRB console on exception pages or by using <%= console %> in views
   gem 'web-console'
   gem 'listen', '~> 3.5'
-  gem 'spring-watcher-listen', '~> 2.0.0'
+  gem 'spring-watcher-listen', '~> 2.1.0'
   gem 'binding_of_caller'
 end
 

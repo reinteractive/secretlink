@@ -10,14 +10,11 @@
 
 ## JavaScript specs
 
-With Capybara 3.40.0 and Chrome 158 or later, browser teardown can fail with
-`invalid argument: * is not a valid URL`. One failed reset can affect later
-examples too.
-
-The full suite was verified on Chrome 159 with a matching ChromeDriver and a
-[backport of the upstream Capybara fix](https://github.com/teamcapybara/capybara/pull/2868)
-loaded through local RSpec configuration. Keep machine-specific driver paths
-in ignored files. Recheck the suite without the backport after upgrading to a
-Capybara release that includes the fix.
+Run the full suite with Chrome and a matching ChromeDriver. Put the ChromeDriver
+executable on `PATH` if Selenium cannot find it. The suite includes a
+[backport of the Capybara session-reset fix](https://github.com/teamcapybara/capybara/pull/2868)
+for Chrome 158 and later in [its shared driver setup](../spec/support/capybara.rb).
+Recheck the suite without the backport when upgrading to a Capybara release that
+includes the fix. Keep machine-specific driver paths in ignored files.
 
 To run the rest of the suite while you set up Chrome, use `bundle exec rspec --tag '~js'`.

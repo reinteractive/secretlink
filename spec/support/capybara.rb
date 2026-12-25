@@ -2,6 +2,28 @@ require 'capybara/rails'
 require 'capybara/rspec'
 require "selenium/webdriver"
 
+# Backport the Chrome 158+ storage reset fix until Capybara ships it.
+# https://github.com/teamcapybara/capybara/pull/2868
+module ChromeStorageReset
+  def reset!
+    return super unless @browser
+
+    origin = Addressable::URI.parse(current_url)&.origin
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError => error
+    raise unless error.message.include?("* is not a valid URL")
+
+    execute_cdp("Network.clearBrowserCookies")
+    if origin&.start_with?("http://", "https://") && clear_all_storage?
+      execute_cdp("Storage.clearDataForOrigin", origin: origin, storageTypes: "local_storage")
+    end
+  end
+end
+
+if Capybara::VERSION == "3.40.0"
+  Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageReset)
+end
+
 Capybara.register_driver :chrome do |app|
   Capybara::Selenium::Driver.new(app, browser: :chrome)
 end

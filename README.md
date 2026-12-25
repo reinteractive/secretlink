@@ -3,9 +3,6 @@ secretlink.org
 
 _An application that facilitates sharing secrets._
 
-[![Test Coverage](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/badges/3092c9a55640812a1290/coverage.svg)](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/coverage)
-[![Code Climate](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/badges/3092c9a55640812a1290/gpa.svg)](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/feed)
-
 Sharing of passwords, keys, and files can be difficult to perform securely. This
 application allows a secret to be shared and viewed via a unique url. After the
 secret is viewed once, it is deleted.
@@ -42,7 +39,7 @@ The typlical workflow:
 
 ## Tech stack and required services
 
-- Ruby 3.2.2, Rails 8.0.1, and Bundler 2.5.16. See [.ruby-version](.ruby-version) and [Gemfile.lock](Gemfile.lock).
+- Ruby 4.0.10, Rails 8.1.4.1, and Bundler 4.1.4. See [.ruby-version](.ruby-version) and [Gemfile.lock](Gemfile.lock).
 - PostgreSQL with a local role that can create the development and test databases. Local setup was verified with PostgreSQL 16.12 from Postgres.app.
 - MailCatcher for local email delivery. Rails sends development email to `localhost:1025`.
 - Chrome and a matching ChromeDriver for JavaScript specs.
@@ -62,7 +59,7 @@ The typlical workflow:
 3. Install the gems, prepare both databases, and start Rails.
 
 	```bash
-	gem install bundler -v 2.5.16
+	gem install bundler -v 4.1.4
 	bundle install
 	bin/rails db:prepare
 	bin/dev -b 127.0.0.1
@@ -127,12 +124,19 @@ Run the suite from the repository root after preparing the test database.
 bundle exec rspec
 ```
 
+Travis also runs these checks:
+
+```bash
+bundle exec rubocop
+bundle exec brakeman --no-pager
+```
+
 The specs truncate the test database. Use a dedicated local `topsekrit_test` database.
 
 ### Known setup issues
 
-Capybara 3.40.0 can fail to reset browser sessions on Chrome 158 and later.
-See the [local setup notes](.agents/setup.md#javascript-specs) for the upstream fix
+The test suite includes the Chrome 158 and later session-reset fix for Capybara 3.40.0.
+See the [local setup notes](.agents/setup.md#javascript-specs) for ChromeDriver setup
 and the command to run the specs that do not need Chrome.
 
 
