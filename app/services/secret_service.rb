@@ -21,13 +21,18 @@ class SecretService
   end
 
   def self.decrypt_secret!(secret, password)
-    secret.secret_key = password
-    s = secret.secret
-    secret.delete_encrypted_information
-    secret.mark_as_consumed
+    decrypted = secret.with_lock do
+      next if secret.encrypted_secret.blank?
+
+      secret.secret_key = password
+      secret.secret.tap do
+        secret.delete_encrypted_information
+        secret.mark_as_consumed
+      end
+    end
     # TODO: Mailers should be in the background
-    SecretMailer.consumnation_notification(secret).deliver_now
-    s
+    SecretMailer.consumnation_notification(secret).deliver_now if decrypted
+    decrypted
   end
 
 end

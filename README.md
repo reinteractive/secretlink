@@ -3,9 +3,6 @@ secretlink.org
 
 _An application that facilitates sharing secrets._
 
-[![Test Coverage](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/badges/3092c9a55640812a1290/coverage.svg)](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/coverage)
-[![Code Climate](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/badges/3092c9a55640812a1290/gpa.svg)](https://codeclimate.com/repos/5848e0abc73d236cfb0008a6/feed)
-
 Sharing of passwords, keys, and files can be difficult to perform securely. This
 application allows a secret to be shared and viewed via a unique url. After the
 secret is viewed once, it is deleted.
@@ -23,7 +20,7 @@ your own version for your own company or organisation, we only stipulate that yo
 may not run it as a service for third parties in competition to https://secretlink.org/
 
 
-The typlical workflow:
+The typical workflow:
 ---------------------------
 
 - Someone visits [https://secretlink.org/](https://secretlink.org/) and enters their email
@@ -40,36 +37,54 @@ The typlical workflow:
 - A note is emailed to the sender saying the secret has been read.
 
 
-Required Environment / Minimum Setup
-----------------------------------------------
+## Tech stack and required services
 
-* Ruby version 3.2.2
-* Any ActiveRecord supported database (must support large multi megabyte text fields)
+- Ruby 4.0.10, Rails 8.1.4.1, and Bundler 4.1.4. See [.ruby-version](.ruby-version) and [Gemfile.lock](Gemfile.lock).
+- PostgreSQL with a local role that can create the development and test databases. Local setup was verified with PostgreSQL 16.12 from Postgres.app.
+- MailCatcher for local email delivery. Rails sends development email to `localhost:1025`.
+- Chrome and a matching ChromeDriver for JavaScript specs.
 
-To setup the system locally, do the following:
+## Development setup
 
-- Copy the `.env.example` file in Rails root to `.env`
-- Configure `Recaptcha` in [reCAPTCHA admin console](https://www.google.com/recaptcha/admin) and update the environment variable.
-- Copy the `config/database.example.yml` file to `config/database.yml` and edit
-  appropriately
-- Run `./bin/setup`
-- Start the Rails server with `foreman start -f Procfile.dev`
+1. Start PostgreSQL. Check the running server version with `psql -d postgres -c 'SHOW server_version;'`.
+2. Create the local configuration files if they are missing.
 
-Once done, specs should pass by running the `rake` command and you should get
-the secretlink.org app in your browser at http://localhost:3000/
+	```bash
+	test -f .env || cp .env.example .env
+	test -f config/database.yml || cp config/database.example.yml config/database.yml
+	```
 
-As one of the main interfaces to this application is emails, it is a good idea to run
-MailCatcher:
+	Edit `config/database.yml` if PostgreSQL uses a custom host, port, or role.
 
-```bash
-# First install Mailcatcher
-# (it is not in the Gemfile -- and not supposed to be per http://mailcatcher.me/)
-gem install mailcatcher
+3. Install the gems, prepare both databases, and start Rails.
 
-# Launch the Mailcatcher server and browse to `http://127.0.0.1:1080` to
-# see the emails sent by the system:
-mailcatcher
-```
+	```bash
+	gem install bundler -v 4.1.4
+	bundle install
+	bin/rails db:prepare
+	bin/dev -b 127.0.0.1
+	```
+
+4. Open [the development app](http://localhost:3000/).
+
+`bin/setup` also installs dependencies, prepares the databases, clears Rails
+logs and temporary files, and starts the server. Pass `--skip-server` to omit
+startup. Use the commands above to keep existing logs and temporary files.
+
+### Third-party integrations for local development
+
+- Set `RECAPTCHA_SITE_KEY` and `RECAPTCHA_SECRET_KEY` in `.env` for the manual email request form. Use an invisible reCAPTCHA v2 key pair registered for `localhost`. [reCAPTCHA admin console](https://www.google.com/recaptcha/admin)
+- Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` to test Google sign-in manually. Register `http://localhost:3000/auth/google_oauth2/callback` as a redirect URI when using the sample settings.
+- Install and start MailCatcher in a separate terminal to capture development email.
+
+	```bash
+	gem install mailcatcher
+	mailcatcher --ip 127.0.0.1 --foreground
+	```
+
+	Open [the MailCatcher inbox](http://127.0.0.1:1080/).
+
+Rails boots and the specs run with the credential placeholders in `.env.example`.
 
 
 Configuration
@@ -101,11 +116,28 @@ secret to yourself.
   browser
 
 
-Testing
-----------------------------------------------
+## Test suite
 
-Tests will run, once setup with `rspec spec` or simply `rake`. All tests in
-master and develop should pass at all times.
+Run the suite from the repository root after preparing the test database.
+
+```bash
+bundle exec rspec
+```
+
+Travis also runs these checks:
+
+```bash
+bundle exec rubocop
+bundle exec brakeman --no-pager
+```
+
+The specs truncate the test database. Use a dedicated local `topsekrit_test` database.
+
+### Known setup issues
+
+The test suite includes the Chrome 158 and later session-reset fix for Capybara 3.40.0.
+See the [local setup notes](.agents/setup.md#javascript-specs) for ChromeDriver setup
+and the command to run the specs that do not need Chrome.
 
 
 Staging Environment
@@ -113,16 +145,16 @@ Staging Environment
 
 The staging environment is hosted on Heroku.
 
-Access it at [staging.secretlink.org](https://satging.secretlink.org/)
+Access it at [staging.secretlink.org](https://staging.secretlink.org/)
 
-To deploy to staging, push the master branch to heroku git repository:
+To deploy to staging, push the develop branch to the Heroku git repository:
 
     First get invite to repo from Ops Staff
     git remote add staging https://git.heroku.com/rei-secretlink-staging.git
     git push staging develop:master
 
-To test sending emails, you must validate any recepient emails first,
-using the sandbox domain in the mailgun control panel on the Heroku Dasboard.
+To test sending emails, you must validate any recipient emails first,
+using the sandbox domain in the mailgun control panel on the Heroku Dashboard.
 
 Production Environment
 ----------------------------------------------
@@ -131,13 +163,13 @@ The production environment is hosted on Heroku.
 
 Access it at [secretlink.org](https://secretlink.org/)
 
-To deploy to production, push the master branch to heroku git repository:
+To deploy to production, push the master branch to the Heroku git repository:
 
     First get invite to repo from Ops Staff
     git remote add production https://git.heroku.com/rei-secretlink-production.git
     git push production master:master
 
-These should automatic run, but if they didnt and are needed then:
+These should run automatically. If they did not run and are needed, use:
 
     heroku run rake assets:precompile -a rei-secretlink-production
     heroku run rake db:migrate -a rei-secretlink-production

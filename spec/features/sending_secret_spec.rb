@@ -93,6 +93,17 @@ describe "Sending a secret" do
       expect(page).to have_content("Super Secret Message")
     end
 
+    it "refuses to show the secret when the recipient opens the same link again" do
+      click_button "Click here to show the secret"
+      expect(page).to have_content("Super Secret Message")
+
+      Capybara.reset_sessions!
+      visit link_to_secret
+
+      expect(page).to have_content("Sorry, we couldn't find that secret")
+      expect(page).not_to have_content("Super Secret Message")
+    end
+
     it "works with attachments"
 
     it "deletes the secret after it has been accessed" do

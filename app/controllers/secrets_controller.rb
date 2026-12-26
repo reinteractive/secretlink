@@ -20,7 +20,7 @@ class SecretsController < ApplicationController
       flash[:message] = "The secret has been encrypted and an email sent to the recipient, feel free to send another secret!"
       redirect_to new_secret_path
     else
-      flash.now[:message] = @secret.errors.full_messages.join("<br/>".html_safe)
+      flash.now[:message] = error_messages_html(@secret)
       render :new
     end
   end
