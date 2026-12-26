@@ -20,7 +20,7 @@ your own version for your own company or organisation, we only stipulate that yo
 may not run it as a service for third parties in competition to https://secretlink.org/
 
 
-The typlical workflow:
+The typical workflow:
 ---------------------------
 
 - Someone visits [https://secretlink.org/](https://secretlink.org/) and enters their email
@@ -145,16 +145,16 @@ Staging Environment
 
 The staging environment is hosted on Heroku.
 
-Access it at [staging.secretlink.org](https://satging.secretlink.org/)
+Access it at [staging.secretlink.org](https://staging.secretlink.org/)
 
-To deploy to staging, push the master branch to heroku git repository:
+To deploy to staging, push the develop branch to the Heroku git repository:
 
     First get invite to repo from Ops Staff
     git remote add staging https://git.heroku.com/rei-secretlink-staging.git
     git push staging develop:master
 
-To test sending emails, you must validate any recepient emails first,
-using the sandbox domain in the mailgun control panel on the Heroku Dasboard.
+To test sending emails, you must validate any recipient emails first,
+using the sandbox domain in the mailgun control panel on the Heroku Dashboard.
 
 Production Environment
 ----------------------------------------------
@@ -163,13 +163,13 @@ The production environment is hosted on Heroku.
 
 Access it at [secretlink.org](https://secretlink.org/)
 
-To deploy to production, push the master branch to heroku git repository:
+To deploy to production, push the master branch to the Heroku git repository:
 
     First get invite to repo from Ops Staff
     git remote add production https://git.heroku.com/rei-secretlink-production.git
     git push production master:master
 
-These should automatic run, but if they didnt and are needed then:
+These should run automatically. If they did not run and are needed, use:
 
     heroku run rake assets:precompile -a rei-secretlink-production
     heroku run rake db:migrate -a rei-secretlink-production
