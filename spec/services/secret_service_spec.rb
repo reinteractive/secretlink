@@ -73,6 +73,43 @@ describe SecretService do
       expect(retrieved_secret.consumed_at).to_not be_nil
     end
 
+    it "only returns the secret once when two requests have already loaded it" do
+      requests = Array.new(2) { Secret.find(secret.id) }
+      expect(requests.map { |s| SecretService.correct_key?(s, secret_key) }).to eq([true, true])
+      ActionMailer::Base.deliveries.clear
+
+      results = requests.map { |s| SecretService.decrypt_secret!(s, secret_key) }
+
+      expect(results).to eq([secret_info, nil])
+      expect(ActionMailer::Base.deliveries.count).to eq(1)
+    end
+
+    context "when two requests arrive at the same moment" do
+      # Each thread needs its own database connection to compete for the row.
+      self.use_transactional_tests = false
+
+      it "only returns the secret to one of them" do
+        key = secret_key
+        ready = Queue.new
+        start = Queue.new
+        threads = Array.new(2) do
+          Thread.new do
+            ActiveRecord::Base.connection_pool.with_connection do
+              request = Secret.find(secret.id)
+              SecretService.correct_key?(request, key)
+              ready << true
+              start.pop
+              SecretService.decrypt_secret!(request, key)
+            end
+          end
+        end
+        2.times { ready.pop }
+        2.times { start << true }
+
+        expect(threads.map(&:value)).to contain_exactly(secret_info, nil)
+      end
+    end
+
   end
 
   describe '.correct_key?' do
